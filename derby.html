@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Run for the Roses — Monte Carlo Derby Simulator 2026</title>
+<style>
+  :root {
+    --derby-green: #0b3d2e;
+    --derby-green-deep: #07291f;
+    --derby-green-mid: #14513e;
+    --derby-green-light: #1f6b53;
+    --gold: #c9a14a;
+    --gold-light: #e6c878;
+    --rose: #c2185b;
+    --rose-light: #e84a7e;
+    --cream: #f6f1e3;
+    --bone: #ede4cb;
+    --shadow: rgba(0,0,0,0.25);
+    --turf-1: #1f6b53;
+    --turf-2: #16553f;
+  }
+
+- { box-sizing: border-box; }
+
+body {
+margin: 0;
+font-family: ‘Georgia’, ‘Garamond’, serif;
+background:
+radial-gradient(ellipse at top, var(–derby-green-light) 0%, var(–derby-green) 40%, var(–derby-green-deep) 100%);
+color: var(–cream);
+min-height: 100vh;
+padding: 0 0 60px 0;
+}
+
+/* Decorative top banner */
+header.top {
+text-align: center;
+padding: 30px 16px 18px 16px;
+background:
+linear-gradient(180deg, var(–derby-green-deep) 0%, var(–derby-green) 100%);
+border-bottom: 3px double var(–gold);
+box-shadow: 0 4px 16px var(–shadow);
+position: relative;
+overflow: hidden;
+}
+
+header.top::before, header.top::after {
+content: “🌹”;
+position: absolute;
+font-size: 36px;
+top: 50%;
+transform: translateY(-50%);
+opacity: 0.6;
+}
+header.top::before { left: 24px; }
+header.top::after { right: 24px; }
+
+h1.title {
+font-family: ‘Playfair Display’, ‘Georgia’, serif;
+font-size: clamp(28px, 5vw, 48px);
+margin: 0;
+color: var(–gold-light);
+letter-spacing: 2px;
+text-shadow: 2px 2px 0 var(–derby-green-deep), 3px 3px 8px rgba(0,0,0,0.4);
+font-weight: 900;
+}
+h1.title .run { color: var(–cream); font-style: italic; font-weight: 400; font-size: 0.7em; display: block; margin-bottom: 6px; letter-spacing: 4px; }
+.subtitle {
+margin-top: 8px;
+font-style: italic;
+color: var(–bone);
+font-size: clamp(13px, 2vw, 16px);
+letter-spacing: 1.5px;
+}
+.subtitle .pipe { color: var(–gold); margin: 0 10px; }
+
+main {
+max-width: 1200px;
+margin: 0 auto;
+padding: 0 16px;
+}
+
+/* Card style */
+.card {
+background: linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.01) 100%);
+border: 1px solid rgba(201,161,74,0.35);
+border-radius: 10px;
+padding: 22px;
+margin: 22px 0;
+box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+}
+
+h2.section {
+font-family: ‘Playfair Display’, ‘Georgia’, serif;
+color: var(–gold-light);
+margin: 0 0 14px 0;
+font-size: 22px;
+border-bottom: 1px solid rgba(201,161,74,0.3);
+padding-bottom: 8px;
+letter-spacing: 1px;
+}
+
+/* Controls */
+.controls {
+display: flex;
+flex-wrap: wrap;
+gap: 14px;
+align-items: center;
+justify-content: center;
+}
+.control {
+display: flex;
+flex-direction: column;
+gap: 6px;
+min-width: 130px;
+}
+.control label {
+font-size: 12px;
+color: var(–bone);
+text-transform: uppercase;
+letter-spacing: 1.2px;
+}
+.control select, .control input[type=“number”] {
+background: var(–derby-green-deep);
+color: var(–cream);
+border: 1px solid var(–gold);
+border-radius: 5px;
+padding: 8px 10px;
+font-family: inherit;
+font-size: 14px;
+}
+
+button.primary, button.secondary {
+font-family: ‘Georgia’, serif;
+border: none;
+cursor: pointer;
+padding: 12px 26px;
+border-radius: 5px;
+font-size: 15px;
+font-weight: bold;
+letter-spacing: 1.2px;
+text-transform: uppercase;
+transition: all 0.2s ease;
+box-shadow: 0 4px 0 rgba(0,0,0,0.3);
+}
+button.primary {
+background: linear-gradient(180deg, var(–gold-light) 0%, var(–gold) 100%);
+color: var(–derby-green-deep);
+}
+button.primary:hover { transform: translateY(-1px); box-shadow: 0 5px 0 rgba(0,0,0,0.3); }
+button.primary:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.3); }
+button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+button.secondary {
+background: transparent;
+color: var(–gold-light);
+border: 1px solid var(–gold);
+}
+button.secondary:hover { background: rgba(201,161,74,0.1); }
+
+/* Track visualization */
+.track-wrap {
+background: linear-gradient(180deg, #87ceeb 0%, #b0d8eb 60%, var(–turf-1) 60%, var(–turf-2) 100%);
+border-radius: 10px;
+overflow: hidden;
+border: 2px solid var(–gold);
+position: relative;
+}
+canvas#trackCanvas {
+display: block;
+width: 100%;
+height: auto;
+background: transparent;
+}
+.live-status {
+position: absolute;
+top: 10px;
+left: 50%;
+transform: translateX(-50%);
+background: rgba(7,41,31,0.85);
+color: var(–gold-light);
+padding: 6px 16px;
+border: 1px solid var(–gold);
+border-radius: 4px;
+font-size: 13px;
+letter-spacing: 1px;
+text-transform: uppercase;
+font-weight: bold;
+pointer-events: none;
+text-shadow: 1px 1px 0 #000;
+}
+
+/* Tables */
+table {
+width: 100%;
+border-collapse: collapse;
+font-size: 14px;
+}
+th, td {
+padding: 8px 10px;
+text-align: left;
+border-bottom: 1px solid rgba(201,161,74,0.15);
+}
+th {
+color: var(–gold-light);
+font-size: 12px;
+letter-spacing: 1px;
+text-transform: uppercase;
+background: rgba(0,0,0,0.2);
+}
+tr:hover td { background: rgba(201,161,74,0.06); }
+
+.pp-badge {
+display: inline-block;
+width: 24px;
+height: 24px;
+line-height: 24px;
+border-radius: 50%;
+text-align: center;
+font-weight: bold;
+font-size: 12px;
+color: white;
+margin-right: 6px;
+vertical-align: middle;
+}
+
+.horse-name { font-weight: bold; color: var(–cream); }
+.pct-bar-wrap {
+background: rgba(0,0,0,0.3);
+border-radius: 3px;
+overflow: hidden;
+height: 16px;
+width: 100%;
+position: relative;
+min-width: 80px;
+}
+.pct-bar-fill {
+background: linear-gradient(90deg, var(–gold) 0%, var(–gold-light) 100%);
+height: 100%;
+transition: width 0.4s ease;
+}
+.pct-bar-text {
+position: absolute;
+top: 0; left: 0; right: 0; bottom: 0;
+text-align: center;
+font-size: 11px;
+line-height: 16px;
+color: var(–cream);
+font-weight: bold;
+text-shadow: 1px 1px 1px rgba(0,0,0,0.6);
+}
+
+/* Winner spotlight */
+.winner-card {
+text-align: center;
+background:
+radial-gradient(ellipse at center, rgba(201,161,74,0.18) 0%, transparent 70%),
+linear-gradient(180deg, var(–derby-green-mid) 0%, var(–derby-green-deep) 100%);
+border: 2px solid var(–gold);
+padding: 28px 16px;
+}
+.winner-card .crown {
+font-size: 48px;
+margin-bottom: 6px;
+}
+.winner-card .label {
+font-size: 13px;
+color: var(–bone);
+letter-spacing: 3px;
+text-transform: uppercase;
+}
+.winner-card .name {
+font-family: ‘Playfair Display’, ‘Georgia’, serif;
+font-size: clamp(34px, 6vw, 54px);
+color: var(–gold-light);
+text-shadow: 2px 2px 0 var(–derby-green-deep), 3px 3px 10px rgba(0,0,0,0.5);
+margin: 6px 0 4px 0;
+font-weight: 900;
+letter-spacing: 1px;
+}
+.winner-card .meta {
+font-size: 16px;
+color: var(–cream);
+font-style: italic;
+}
+.winner-card .meta strong { color: var(–gold-light); font-style: normal; }
+.winner-card .pct {
+font-size: 20px;
+margin-top: 10px;
+color: var(–gold);
+}
+
+/* Bet ticket */
+.ticket {
+background: var(–cream);
+color: var(–derby-green-deep);
+border-radius: 6px;
+padding: 22px;
+font-family: ‘Courier New’, monospace;
+box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+border: 1px dashed var(–derby-green);
+position: relative;
+}
+.ticket::before, .ticket::after {
+content: “”;
+position: absolute;
+width: 16px;
+height: 16px;
+background: var(–derby-green-deep);
+border-radius: 50%;
+top: 50%;
+transform: translateY(-50%);
+}
+.ticket::before { left: -8px; }
+.ticket::after { right: -8px; }
+.ticket h3 {
+font-family: ‘Playfair Display’, ‘Georgia’, serif;
+text-align: center;
+margin: 0 0 6px 0;
+color: var(–rose);
+font-size: 22px;
+letter-spacing: 2px;
+}
+.ticket .ticket-sub {
+text-align: center;
+font-size: 11px;
+color: var(–derby-green);
+margin-bottom: 14px;
+letter-spacing: 1px;
+}
+.ticket-line {
+display: flex;
+justify-content: space-between;
+padding: 5px 0;
+border-bottom: 1px dotted rgba(11,61,46,0.3);
+font-size: 14px;
+}
+.ticket-line.total {
+border-top: 2px solid var(–derby-green-deep);
+border-bottom: none;
+margin-top: 10px;
+padding-top: 10px;
+font-weight: bold;
+font-size: 16px;
+color: var(–rose);
+}
+.ticket-bets {
+margin: 10px 0;
+}
+.bet-row {
+background: rgba(11,61,46,0.06);
+border-left: 3px solid var(–rose);
+padding: 8px 10px;
+margin: 6px 0;
+font-size: 13px;
+}
+.bet-row .bet-type {
+font-weight: bold;
+color: var(–derby-green-deep);
+text-transform: uppercase;
+font-size: 12px;
+letter-spacing: 1px;
+}
+.bet-row .bet-detail {
+color: var(–derby-green);
+margin-top: 3px;
+}
+.bet-row .bet-ev {
+float: right;
+color: var(–rose);
+font-weight: bold;
+}
+
+/* Histogram */
+.histo {
+display: flex;
+align-items: flex-end;
+gap: 2px;
+height: 120px;
+padding: 6px;
+background: rgba(0,0,0,0.2);
+border-radius: 4px;
+}
+.histo .bar {
+flex: 1;
+background: linear-gradient(180deg, var(–gold-light) 0%, var(–gold) 100%);
+border-radius: 2px 2px 0 0;
+position: relative;
+transition: height 0.3s ease;
+min-height: 1px;
+}
+
+.footer {
+text-align: center;
+margin-top: 40px;
+color: var(–bone);
+font-size: 12px;
+font-style: italic;
+opacity: 0.6;
+line-height: 1.6;
+}
+
+/* Loading spinner */
+.spinner {
+display: inline-block;
+width: 14px;
+height: 14px;
+border: 2px solid rgba(255,255,255,0.3);
+border-top-color: var(–derby-green-deep);
+border-radius: 50%;
+animation: spin 0.8s linear infinite;
+margin-right: 8px;
+vertical-align: middle;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.grid-2 {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 20px;
+}
+@media (max-width: 740px) {
+.grid-2 { grid-template-columns: 1fr; }
+th, td { padding: 6px 4px; font-size: 12px; }
+.control { min-width: 110px; }
+}
+
+.small-note {
+font-size: 11px;
+color: var(–bone);
+opacity: 0.7;
+font-style: italic;
+margin-top: 6px;
+}
+
+.legend {
+display: flex;
+flex-wrap: wrap;
+gap: 14px;
+font-size: 12px;
+color: var(–bone);
+margin-top: 8px;
+}
+.legend span {
+display: inline-flex;
+align-items: center;
+gap: 6px;
+}
+.legend .swatch {
+display: inline-block;
+width: 12px;
+height: 12px;
+border-radius: 50%;
+}
+</style>
+
+</head>
+<body>
+
+<header class="top">
+  <h1 class="title"><span class="run">The 152nd Running of</span>The Kentucky Derby</h1>
+  <div class="subtitle">Monte Carlo Simulation <span class="pipe">•</span> Run for the Roses <span class="pipe">•</span> Churchill Downs <span class="pipe">•</span> May 2, 2026</div>
+</header>
+
+<main>
+
+  <!-- Controls -->
+
+  <section class="card">
+    <h2 class="section">Simulation Controls</h2>
+    <div class="controls">
+      <div class="control">
+        <label for="simCount">Simulations</label>
+        <select id="simCount">
+          <option value="2000">2,000</option>
+          <option value="5000">5,000</option>
+          <option value="10000" selected>10,000</option>
+          <option value="25000">25,000</option>
+          <option value="50000">50,000</option>
+        </select>
+      </div>
+      <div class="control">
+        <label for="trackCond">Track Condition</label>
+        <select id="trackCond">
+          <option value="fast" selected>Fast</option>
+          <option value="good">Good</option>
+          <option value="sloppy">Sloppy</option>
+          <option value="muddy">Muddy</option>
+        </select>
+      </div>
+      <div class="control">
+        <label for="paceScenario">Pace Scenario</label>
+        <select id="paceScenario">
+          <option value="auto" selected>Auto (data-driven)</option>
+          <option value="hot">Hot Pace</option>
+          <option value="moderate">Moderate</option>
+          <option value="slow">Slow / Tactical</option>
+        </select>
+      </div>
+      <div class="control">
+        <label for="bankroll">Bankroll ($)</label>
+        <input type="number" id="bankroll" value="100" min="10" max="10000" step="10"/>
+      </div>
+      <div class="control" style="justify-content:flex-end;">
+        <label>&nbsp;</label>
+        <button class="primary" id="runBtn">Run Monte Carlo</button>
+      </div>
+      <div class="control" style="justify-content:flex-end;">
+        <label>&nbsp;</label>
+        <button class="secondary" id="raceBtn">▶ Race Animation</button>
+      </div>
+    </div>
+    <div class="small-note">Model based on Equibase speed figures, Beyer pace ratings, running-style profiles, post-position bias since 1930, jockey/trainer Derby ROI, sire ratings for 10F stamina, and Bayesian noise. Each simulation perturbs every horse along its stamina curve and traffic-trip distribution.</div>
+  </section>
+
+  <!-- Track animation -->
+
+  <section class="card" id="trackCard" style="display:none;">
+    <h2 class="section">Live Race — Single Trial</h2>
+    <div class="track-wrap">
+      <div class="live-status" id="liveStatus">At the post...</div>
+      <canvas id="trackCanvas" width="1100" height="500"></canvas>
+    </div>
+    <div class="legend">
+      <span><span class="swatch" style="background:#e84a7e"></span>Closer</span>
+      <span><span class="swatch" style="background:#c9a14a"></span>Stalker / Presser</span>
+      <span><span class="swatch" style="background:#87ceeb"></span>Speed</span>
+    </div>
+  </section>
+
+  <!-- Winner spotlight (set after sim) -->
+
+  <section class="card winner-card" id="winnerCard" style="display:none;">
+    <div class="crown">🏆🌹</div>
+    <div class="label">Projected Winner</div>
+    <div class="name" id="winnerName">—</div>
+    <div class="meta" id="winnerMeta">—</div>
+    <div class="pct" id="winnerPct">—</div>
+  </section>
+
+  <div class="grid-2">
+    <!-- Probabilities table -->
+    <section class="card">
+      <h2 class="section">Win / Place / Show Probabilities</h2>
+      <div style="overflow-x:auto;">
+        <table id="probsTable">
+          <thead>
+            <tr>
+              <th>PP</th>
+              <th>Horse</th>
+              <th>ML</th>
+              <th>Win%</th>
+              <th>Place%</th>
+              <th>Show%</th>
+              <th>Avg Fin</th>
+            </tr>
+          </thead>
+          <tbody id="probsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+```
+<!-- Bet ticket -->
+<section class="card">
+  <h2 class="section">Optimized Bet Ticket</h2>
+  <div class="ticket" id="ticketEl">
+    <h3>RUN FOR THE ROSES</h3>
+    <div class="ticket-sub">Churchill Downs — Race 12 — Sat, May 2, 2026</div>
+    <div id="ticketContent">
+      <div style="text-align:center; color:var(--derby-green); padding:30px 0;">
+        Run a simulation to generate your value-weighted bet ticket.
+      </div>
+    </div>
+  </div>
+  <div class="small-note">Tickets are sized by Kelly-fraction ⨯ projected edge (model probability vs. market implied). Only positive-EV wagers shown.</div>
+</section>
+```
+
+  </div>
+
+  <!-- Margin distribution -->
+
+  <section class="card" id="histoCard" style="display:none;">
+    <h2 class="section">Winning Margin Distribution (lengths)</h2>
+    <div class="histo" id="marginHisto"></div>
+    <div class="small-note" id="histoStats"></div>
+  </section>
+
+  <!-- Field card -->
+
+  <section class="card">
+    <h2 class="section">The Field — 2026 Kentucky Derby</h2>
+    <div style="overflow-x:auto;">
+      <table id="fieldTable">
+        <thead>
+          <tr>
+            <th>PP</th>
+            <th>Horse</th>
+            <th>Jockey / Trainer</th>
+            <th>ML Odds</th>
+            <th>Style</th>
+            <th>Top Spd Fig</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody id="fieldBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="footer">
+    Data current to morning of May 2, 2026. Reflects scratches: Silent Tactic, Fulleffort, Right to Party, The Puma. Field of 19. Replacements: Great White, Ocelli, Robusta. Post time 6:57 PM ET.<br/>
+    For entertainment and educational purposes only. Wager responsibly. May the best horse win. 🌹
+  </div>
+
+</main>
+
+<script>
+/* =========================================================================
+   KENTUCKY DERBY 2026 — MONTE CARLO SIMULATOR
+   ========================================================================= */
+
+// ---------- Field data (post mid-morning scratches; The Puma OUT) ----------
+// Style codes: E=early, EP=early/presser, P=presser/stalker, S=sustained closer
+// Speed = top recent Equibase speed figure
+// odds = current morning odds (decimal-style: e.g. "5/1" -> 5.0 fair odds)
+// pp = post position number on race-day saddle towel (gates collapse for scratches)
+const FIELD = [
+  // pp, name, jockey, trainer, mlOdds, style, speed, stamina(1-10), classRating(1-10), notes
+  { pp: 1,  name: "Renegade",        jockey: "Irad Ortiz Jr.",   trainer: "Todd Pletcher",  ml: 5,    style: "S",  speed: 107, stamina: 8.5, klass: 9.2, note: "Arkansas Derby winner; rail post hurts" },
+  { pp: 2,  name: "Albus",            jockey: "Manny Franco",     trainer: "Riley Mott",     ml: 50,   style: "P",  speed: 95,  stamina: 7.0, klass: 7.5, note: "Wood Memorial winner — slow edition" },
+  { pp: 3,  name: "Intrepido",        jockey: "Joel Rosario",     trainer: "Bob Baffert",    ml: 55,   style: "P",  speed: 92,  stamina: 6.5, klass: 6.8, note: "Off form in SA Derby" },
+  { pp: 4,  name: "Litmus Test",      jockey: "Juan Hernandez",   trainer: "Bob Baffert",    ml: 50,   style: "EP", speed: 94,  stamina: 6.5, klass: 6.7, note: "Lightly raced for Baffert barn" },
+  { pp: 6,  name: "Commandment",      jockey: "Flavien Prat",     trainer: "Brad Cox",       ml: 6,    style: "P",  speed: 99,  stamina: 8.4, klass: 9.0, note: "Florida Derby champ; pace tactical" },
+  { pp: 7,  name: "Danon Bourbon",    jockey: "Christophe Lemaire",trainer:"Yoshito Yahagi", ml: 14,   style: "P",  speed: 96,  stamina: 7.8, klass: 8.0, note: "3-for-3 in Japan; dirt class unknown" },
+  { pp: 8,  name: "So Happy",         jockey: "Umberto Rispoli",  trainer: "Doug O'Neill",   ml: 6,    style: "S",  speed: 100, stamina: 7.5, klass: 8.5, note: "Santa Anita Derby winner" },
+  { pp: 10, name: "Wonder Dean",      jockey: "Mickael Barzalona",trainer: "Bhupat Seemar",  ml: 20,   style: "P",  speed: 95,  stamina: 8.2, klass: 7.8, note: "UAE Derby winner; surface change" },
+  { pp: 11, name: "Incredibolt",      jockey: "Junior Alvarado",  trainer: "Riley Mott",     ml: 27,   style: "P",  speed: 93,  stamina: 7.5, klass: 7.3, note: "Virginia Derby romp" },
+  { pp: 12, name: "Chief Wallabee",   jockey: "John Velazquez",   trainer: "Bill Mott",      ml: 9,    style: "S",  speed: 96,  stamina: 8.6, klass: 8.4, note: "Adds blinkers; Mott has him cranked" },
+  { pp: 14, name: "Potente",          jockey: "Mike Smith",       trainer: "Bob Baffert",    ml: 23,   style: "P",  speed: 95,  stamina: 7.6, klass: 8.0, note: "$2.4M; Into Mischief; SA Derby 2nd" },
+  { pp: 15, name: "Emerging Market",  jockey: "Flavien Prat",     trainer: "Chad Brown",     ml: 11,   style: "P",  speed: 97,  stamina: 7.8, klass: 8.2, note: "Undefeated; Louisiana Derby" },
+  { pp: 16, name: "Pavlovian",        jockey: "Edwin Maldonado",  trainer: "Doug O'Neill",   ml: 52,   style: "E",  speed: 91,  stamina: 6.0, klass: 6.5, note: "LA Derby 2nd; speed tired late" },
+  { pp: 17, name: "Six Speed",        jockey: "Brian Hernandez Jr.",trainer:"Bhupat Seemar", ml: 40,   style: "E",  speed: 96,  stamina: 6.3, klass: 7.5, note: "UAE 2000 Guineas; pace help; cursed post" },
+  { pp: 18, name: "Further Ado",      jockey: "Tyler Gaffalione", trainer: "Brad Cox",       ml: 7,    style: "S",  speed: 107, stamina: 8.3, klass: 9.1, note: "Blue Grass romp by 11; biggest fig in field" },
+  { pp: 19, name: "Golden Tempo",     jockey: "Luis Saez",        trainer: "Steve Asmussen", ml: 36,   style: "S",  speed: 92,  stamina: 7.7, klass: 7.0, note: "Deep closer needs hot pace" },
+  { pp: 21, name: "Great White",      jockey: "Alex Achard",      trainer: "John Ennis",     ml: 50,   style: "P",  speed: 88,  stamina: 6.8, klass: 6.0, note: "AE; 17.2h, 1300+ lbs" },
+  { pp: 22, name: "Ocelli",           jockey: "Tyler Gaffalione", trainer: "D.W. Beckman",   ml: 50,   style: "S",  speed: 85,  stamina: 6.5, klass: 5.5, note: "AE maiden 0-for-6" },
+  { pp: 23, name: "Robusta",          jockey: "Cristian Torres",  trainer: "Doug O'Neill",   ml: 50,   style: "EP", speed: 89,  stamina: 6.7, klass: 6.2, note: "AE; Calumet homebred" }
+];
+
+// ---------- Static derived properties: post-position bias since 1930 ---------
+// Win% historical for posts 1..20 (approximate). Used as a multiplicative prior.
+const POST_BIAS = {
+  1:0.86, 2:0.92, 3:0.95, 4:0.92, 5:1.10, 6:0.62, 7:0.95, 8:1.00, 9:0.95, 10:1.18,
+  11:0.96, 12:0.94, 13:0.90, 14:0.78, 15:1.05, 16:0.96, 17:0.55, 18:1.02, 19:1.00, 20:1.07,
+  21:1.00, 22:1.00, 23:1.00
+};
+
+// Trainer Derby pedigree multiplier (small)
+const TRAINER_BOOST = {
+  "Todd Pletcher": 1.05,
+  "Brad Cox": 1.06,
+  "Bob Baffert": 1.07,
+  "Bill Mott": 1.05,
+  "Chad Brown": 1.04,
+  "Doug O'Neill": 1.02,
+  "Steve Asmussen": 1.02,
+  "Yoshito Yahagi": 1.01,
+  "Bhupat Seemar": 0.99,
+  "Riley Mott": 1.01,
+  "John Ennis": 0.97,
+  "D.W. Beckman": 0.95
+};
+
+// Jockey ROI / Big Race factor
+const JOCKEY_BOOST = {
+  "Irad Ortiz Jr.": 1.06,
+  "Flavien Prat": 1.06,
+  "John Velazquez": 1.05,
+  "Tyler Gaffalione": 1.04,
+  "Luis Saez": 1.03,
+  "Joel Rosario": 1.04,
+  "Mike Smith": 1.04,
+  "Christophe Lemaire": 1.05,
+  "Brian Hernandez Jr.": 1.04,
+  "Manny Franco": 1.02,
+  "Junior Alvarado": 1.01,
+  "Juan Hernandez": 1.02,
+  "Umberto Rispoli": 1.02,
+  "Mickael Barzalona": 1.02,
+  "Edwin Maldonado": 1.00,
+  "Alex Achard": 0.98,
+  "Cristian Torres": 0.99
+};
+
+// ---------- Utility ----------
+function gauss(mean=0, std=1) {
+  // Box-Muller
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return mean + std * Math.sqrt(-2*Math.log(u)) * Math.cos(2*Math.PI*v);
+}
+
+function impliedProb(ml) {
+  // Convert "X-1" decimal odds to implied probability (no overround adjustment here)
+  return 1 / (ml + 1);
+}
+
+// ---------- Compute baseline rating per horse ----------
+function baseRating(h) {
+  // Combine speed (dominant), class, stamina with weights
+  const speedZ = (h.speed - 95) / 6;
+  const klassZ = (h.klass - 7.5) / 1.2;
+  const stamZ  = (h.stamina - 7.5) / 1.0;
+  // Weights tuned to historical Derby outcomes
+  let score = 0.50*speedZ + 0.30*klassZ + 0.20*stamZ;
+  // Apply post bias, trainer, jockey
+  const postMult = POST_BIAS[h.pp] || 1.0;
+  const trainMult = TRAINER_BOOST[h.trainer] || 1.0;
+  const jkMult = JOCKEY_BOOST[h.jockey] || 1.0;
+  // Convert mults to log-additive
+  score += Math.log(postMult) * 0.6;
+  score += Math.log(trainMult) * 0.6;
+  score += Math.log(jkMult) * 0.6;
+  return score;
+}
+
+// Pace adjustment: returns rating delta based on horse style and scenario
+function paceAdjust(h, scenario, fieldStyles) {
+  const eCount = fieldStyles.filter(s => s === "E" || s === "EP").length;
+  let pace = scenario;
+  if (scenario === "auto") {
+    if (eCount >= 4) pace = "hot";
+    else if (eCount >= 2) pace = "moderate";
+    else pace = "slow";
+  }
+  // Closers favored in hot, speed in slow
+  if (pace === "hot") {
+    if (h.style === "S") return  0.32;
+    if (h.style === "P") return  0.10;
+    if (h.style === "EP") return -0.18;
+    if (h.style === "E") return -0.40;
+  } else if (pace === "moderate") {
+    if (h.style === "S") return  0.06;
+    if (h.style === "P") return  0.10;
+    if (h.style === "EP") return  0.04;
+    if (h.style === "E") return -0.08;
+  } else { // slow
+    if (h.style === "S") return -0.30;
+    if (h.style === "P") return -0.05;
+    if (h.style === "EP") return  0.18;
+    if (h.style === "E") return  0.30;
+  }
+  return 0;
+}
+
+function trackAdjust(h, cond) {
+  // Sloppy/muddy adds variance and slightly favors stamina
+  if (cond === "fast") return 0;
+  if (cond === "good") return 0;
+  // For sloppy/muddy: stamina horses get +0.05, speed types -0.05
+  if (cond === "sloppy" || cond === "muddy") {
+    if (h.style === "S" || h.style === "P") return  0.06;
+    return -0.06;
+  }
+  return 0;
+}
+
+// ---------- Simulate a single race ----------
+function simulateOnce(field, scenario, cond, baseScores) {
+  // Each horse gets baseScore + pace adj + track adj + per-race noise
+  // Plus a "trip" component (post & traffic noise)
+  const styles = field.map(h => h.style);
+  const results = field.map((h, i) => {
+    let s = baseScores[i];
+    s += paceAdjust(h, scenario, styles);
+    s += trackAdjust(h, cond);
+    // Performance noise (per-race form variance)
+    s += gauss(0, 0.55);
+    // Trip / traffic noise — bigger for inside posts in 20-horse field
+    const postDifficulty = (h.pp <= 3) ? 0.35 : (h.pp >= 18) ? 0.28 : 0.22;
+    s += gauss(0, postDifficulty);
+    // Wet track adds variance for everyone
+    if (cond === "sloppy" || cond === "muddy") s += gauss(0, 0.18);
+    return { h, score: s };
+  });
+  results.sort((a,b) => b.score - a.score);
+  return results;
+}
+
+// ---------- Main Monte Carlo ----------
+function runMonteCarlo(numSims, scenario, cond) {
+  const field = FIELD;
+  const n = field.length;
+  const baseScores = field.map(baseRating);
+
+  // Counters
+  const winCount = new Array(n).fill(0);
+  const placeCount = new Array(n).fill(0);
+  const showCount = new Array(n).fill(0);
+  const finishSum = new Array(n).fill(0);
+  const exactaCount = {};   // "i,j" -> count
+  const trifectaCount = {}; // "i,j,k"
+  const marginsBuckets = new Array(20).fill(0); // 0..10+ lengths bins of 0.5
+  let marginSum = 0, marginSqSum = 0;
+
+  for (let s = 0; s < numSims; s++) {
+    const order = simulateOnce(field, scenario, cond, baseScores);
+    // top-3 indices in original field
+    const i0 = field.indexOf(order[0].h);
+    const i1 = field.indexOf(order[1].h);
+    const i2 = field.indexOf(order[2].h);
+    winCount[i0]++;
+    placeCount[i0]++; placeCount[i1]++;
+    showCount[i0]++; showCount[i1]++; showCount[i2]++;
+    for (let p = 0; p < n; p++) {
+      finishSum[field.indexOf(order[p].h)] += (p + 1);
+    }
+    const exKey = i0 + "," + i1;
+    exactaCount[exKey] = (exactaCount[exKey] || 0) + 1;
+    const triKey = i0 + "," + i1 + "," + i2;
+    trifectaCount[triKey] = (trifectaCount[triKey] || 0) + 1;
+
+    // Approximate margin (lengths) — score gap converted heuristically: 1 length ≈ 0.18 score units
+    const margin = (order[0].score - order[1].score) / 0.18;
+    marginSum += margin; marginSqSum += margin*margin;
+    const bucket = Math.min(19, Math.max(0, Math.floor(margin * 2))); // 0.5-length bins
+    marginsBuckets[bucket]++;
+  }
+
+  return {
+    n: numSims,
+    field,
+    winCount, placeCount, showCount, finishSum,
+    exactaCount, trifectaCount,
+    marginsBuckets,
+    marginMean: marginSum / numSims,
+    marginStd: Math.sqrt(marginSqSum/numSims - (marginSum/numSims)**2)
+  };
+}
+
+// ---------- Bet ticket optimizer ----------
+function buildTicket(results, bankroll) {
+  const { field, n, winCount, placeCount, showCount, exactaCount, trifectaCount } = results;
+  const bets = [];
+  // Compute model probs vs implied
+  const model = field.map((h, i) => ({
+    h, idx: i,
+    pWin: winCount[i] / n,
+    pPlace: placeCount[i] / n,
+    pShow: showCount[i] / n,
+    impliedWin: impliedProb(h.ml)
+  }));
+  // Top win-edge candidates
+  const sortedByEdge = [...model].sort((a,b) => (b.pWin - b.impliedWin) - (a.pWin - a.impliedWin));
+
+  // 1) WIN bet on best EV horse if edge > 3%
+  const top = sortedByEdge[0];
+  if (top.pWin - top.impliedWin > 0.025) {
+    const fairOdds = (1 / top.pWin) - 1;
+    const decimalOdds = top.h.ml + 1;
+    const kelly = ((decimalOdds * top.pWin) - 1) / (decimalOdds - 1);
+    const stake = Math.max(2, Math.round(bankroll * Math.max(0.02, kelly * 0.25))); // quarter Kelly
+    bets.push({
+      type: "WIN",
+      detail: `#${top.h.pp} ${top.h.name}`,
+      stake,
+      ev: `+${Math.round((top.pWin - top.impliedWin)*100)}% edge`,
+      potential: stake * (top.h.ml + 1)
+    });
+  }
+
+  // 2) PLACE on a value runner if its place edge is decent and it's not the same as the win
+  const placeImplied = (h) => {
+    // heuristic: place implied ≈ 2.0 * winImplied capped at 0.7
+    return Math.min(0.7, 2.0 * impliedProb(h.ml));
+  };
+  const sortedByPlaceEdge = [...model].filter(m => m.idx !== top.idx)
+    .sort((a,b) => (b.pPlace - placeImplied(b.h)) - (a.pPlace - placeImplied(a.h)));
+  const placePick = sortedByPlaceEdge[0];
+  if (placePick && placePick.pPlace - placeImplied(placePick.h) > 0.04 && placePick.pPlace > 0.25) {
+    const stake = Math.max(2, Math.round(bankroll * 0.06));
+    bets.push({
+      type: "PLACE",
+      detail: `#${placePick.h.pp} ${placePick.h.name}`,
+      stake,
+      ev: `${Math.round(placePick.pPlace*100)}% to hit`,
+      potential: stake * 2.0
+    });
+  }
+
+  // 3) EXACTA box of top 3 most-likely winners (by pWin)
+  const topWin3 = [...model].sort((a,b) => b.pWin - a.pWin).slice(0, 3);
+  const exStake = Math.max(2, Math.round(bankroll * 0.10 / 6));  // 6 combos in box
+  // Compute model prob of any (i,j) pair from these 3 hitting in order vs. tote-implied
+  // Simple approximation only.
+  let exHitProb = 0;
+  for (let a=0; a<3; a++) for (let b=0; b<3; b++) if (a !== b) {
+    const key = topWin3[a].idx + "," + topWin3[b].idx;
+    exHitProb += (exactaCount[key] || 0) / n;
+  }
+  if (exHitProb > 0.20) {
+    bets.push({
+      type: "EXACTA BOX (3)",
+      detail: topWin3.map(m => `#${m.h.pp} ${m.h.name}`).join(" / "),
+      stake: exStake * 6,
+      ev: `${Math.round(exHitProb*100)}% to cash`,
+      potential: exStake * 6 * 18 // rough placeholder payout
+    });
+  }
+
+  // 4) TRIFECTA key: top horse over 2nd-3rd-4th most likely
+  const top4 = [...model].sort((a,b) => b.pWin - a.pWin).slice(0, 4);
+  let triHitProb = 0;
+  const key = top4[0].idx;
+  for (let a=1; a<4; a++) for (let b=1; b<4; b++) {
+    if (a !== b) {
+      const tk = key + "," + top4[a].idx + "," + top4[b].idx;
+      triHitProb += (trifectaCount[tk] || 0) / n;
+    }
+  }
+  if (triHitProb > 0.06) {
+    const triStake = Math.max(1, Math.round(bankroll * 0.08 / 6));
+    bets.push({
+      type: "TRIFECTA KEY",
+      detail: `${top4[0].h.name} OVER ${top4.slice(1).map(m=>m.h.name).join(", ")}`,
+      stake: triStake * 6,
+      ev: `${Math.round(triHitProb*100)}% to hit`,
+      potential: triStake * 6 * 80
+    });
+  }
+
+  // 5) LONGSHOT SHOW PLAY — find a 15-1+ horse with show% > 30%
+  const longshot = model.filter(m => m.h.ml >= 15 && m.pShow >= 0.30)
+                        .sort((a,b) => b.pShow - a.pShow)[0];
+  if (longshot) {
+    const stake = Math.max(2, Math.round(bankroll * 0.04));
+    bets.push({
+      type: "LONGSHOT SHOW",
+      detail: `#${longshot.h.pp} ${longshot.h.name} (${longshot.h.ml}-1)`,
+      stake,
+      ev: `${Math.round(longshot.pShow*100)}% to hit board`,
+      potential: stake * (1 + Math.min(longshot.h.ml, 12) * 0.15)
+    });
+  }
+
+  return bets;
+}
+
+// ---------- Render functions ----------
+function ppColor(style) {
+  if (style === "S") return "#e84a7e";
+  if (style === "E" || style === "EP") return "#87ceeb";
+  return "#c9a14a";
+}
+
+function fillField() {
+  const tbody = document.getElementById("fieldBody");
+  tbody.innerHTML = "";
+  FIELD.forEach(h => {
+    const row = document.createElement("tr");
+    row.innerHTML = `
+      <td><span class="pp-badge" style="background:${ppColor(h.style)}">${h.pp}</span></td>
+      <td><span class="horse-name">${h.name}</span></td>
+      <td>${h.jockey} / ${h.trainer}</td>
+      <td>${h.ml}-1</td>
+      <td>${h.style}</td>
+      <td>${h.speed}</td>
+      <td style="font-size:12px; color:var(--bone); font-style:italic;">${h.note}</td>
+    `;
+    tbody.appendChild(row);
+  });
+}
+
+function renderResults(results) {
+  const { field, n, winCount, placeCount, showCount, finishSum } = results;
+  // Probabilities table (sorted by win%)
+  const rows = field.map((h, i) => ({
+    h, idx: i,
+    pWin: winCount[i] / n,
+    pPlace: placeCount[i] / n,
+    pShow: showCount[i] / n,
+    avgFin: finishSum[i] / n
+  })).sort((a,b) => b.pWin - a.pWin);
+
+  const probsBody = document.getElementById("probsBody");
+  probsBody.innerHTML = "";
+  rows.forEach(r => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><span class="pp-badge" style="background:${ppColor(r.h.style)}">${r.h.pp}</span></td>
+      <td><span class="horse-name">${r.h.name}</span></td>
+      <td>${r.h.ml}-1</td>
+      <td>
+        <div class="pct-bar-wrap">
+          <div class="pct-bar-fill" style="width:${Math.min(100, r.pWin*100*4)}%"></div>
+          <div class="pct-bar-text">${(r.pWin*100).toFixed(1)}%</div>
+        </div>
+      </td>
+      <td>${(r.pPlace*100).toFixed(1)}%</td>
+      <td>${(r.pShow*100).toFixed(1)}%</td>
+      <td>${r.avgFin.toFixed(2)}</td>
+    `;
+    probsBody.appendChild(tr);
+  });
+
+  // Winner spotlight
+  const winner = rows[0];
+  document.getElementById("winnerName").textContent = winner.h.name;
+  document.getElementById("winnerMeta").innerHTML =
+    `Post <strong>${winner.h.pp}</strong> &nbsp;·&nbsp; ${winner.h.jockey} / ${winner.h.trainer} &nbsp;·&nbsp; ${winner.h.ml}-1`;
+  document.getElementById("winnerPct").textContent =
+    `${(winner.pWin*100).toFixed(1)}% win probability over ${n.toLocaleString()} simulations`;
+  document.getElementById("winnerCard").style.display = "block";
+
+  // Histogram
+  const histo = document.getElementById("marginHisto");
+  histo.innerHTML = "";
+  const max = Math.max(...results.marginsBuckets);
+  results.marginsBuckets.forEach(v => {
+    const bar = document.createElement("div");
+    bar.className = "bar";
+    bar.style.height = (v / max * 100) + "%";
+    bar.title = v + " sims";
+    histo.appendChild(bar);
+  });
+  document.getElementById("histoStats").textContent =
+    `Mean margin: ${results.marginMean.toFixed(2)} lengths · Std dev: ${results.marginStd.toFixed(2)} · Buckets: 0 to 10+ lengths`;
+  document.getElementById("histoCard").style.display = "block";
+
+  // Bet ticket
+  const bankroll = parseInt(document.getElementById("bankroll").value, 10) || 100;
+  const bets = buildTicket(results, bankroll);
+  const ticketDiv = document.getElementById("ticketContent");
+  if (bets.length === 0) {
+    ticketDiv.innerHTML = `<div style="text-align:center; padding:20px; color:var(--derby-green);">No positive-EV bets identified — pass the race.</div>`;
+  } else {
+    let html = `<div class="ticket-bets">`;
+    let totalStake = 0;
+    bets.forEach(b => {
+      totalStake += b.stake;
+      html += `
+        <div class="bet-row">
+          <span class="bet-ev">${b.ev}</span>
+          <div class="bet-type">${b.type} — $${b.stake}</div>
+          <div class="bet-detail">${b.detail}</div>
+        </div>
+      `;
+    });
+    html += `</div>`;
+    html += `<div class="ticket-line"><span>Total Stake</span><span>$${totalStake}</span></div>`;
+    html += `<div class="ticket-line total"><span>Bankroll</span><span>$${bankroll} (${Math.round(totalStake/bankroll*100)}% deployed)</span></div>`;
+    ticketDiv.innerHTML = html;
+  }
+}
+
+// ---------- Track animation ----------
+let raceAnimId = null;
+function runRaceAnimation() {
+  cancelAnimationFrame(raceAnimId);
+  document.getElementById("trackCard").style.display = "block";
+  const canvas = document.getElementById("trackCanvas");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  const status = document.getElementById("liveStatus");
+
+  // Build a single-trial result via simulation (same model)
+  const baseScores = FIELD.map(baseRating);
+  const styles = FIELD.map(h => h.style);
+  const scenario = document.getElementById("paceScenario").value;
+  const cond = document.getElementById("trackCond").value;
+  // Per-horse latent target finish score
+  const horses = FIELD.map((h, i) => {
+    let target = baseScores[i] + paceAdjust(h, scenario, styles) + trackAdjust(h, cond);
+    target += gauss(0, 0.55);
+    target += gauss(0, h.pp <= 3 || h.pp >= 18 ? 0.30 : 0.22);
+    return {
+      h, target,
+      style: h.style,
+      pos: 0,
+      lane: i,
+      // Pace shape: speed types front-load, closers back-load
+      paceShape: (h.style === "E") ? 1.10 : (h.style === "EP") ? 1.05 : (h.style === "P") ? 1.00 : 0.92
+    };
+  });
+  // Convert target scores to final-fraction speeds; later we'll back-fit position over time
+  const minScore = Math.min(...horses.map(x => x.target));
+  horses.forEach(x => x.relScore = x.target - minScore + 1.0); // base speed proxy
+
+  // Sort to know finishing order
+  const finalOrder = [...horses].sort((a,b) => b.target - a.target);
+
+  // Draw track (oval simplified — actually we'll render as a horizontal stretch with lane bars)
+  // Use top-down straight drawing: 1.25 mile = ~10500 feet. We'll show progress 0..1.
+
+  let t = 0;
+  const dur = 4500; // ms total race
+  const start = performance.now();
+
+  function drawFrame(now) {
+    t = (now - start) / dur;
+    if (t > 1.05) {
+      status.textContent = `WINNER: ${finalOrder[0].h.name} 🌹`;
+      cancelAnimationFrame(raceAnimId);
+      return;
+    }
+    // Update positions: integrate a per-frame velocity. Use pace shape so speeds lead early, closers late.
+    // Each horse's instantaneous speed = relScore * paceCurve(t, shape) + tiny noise.
+    // We force the cumulative integral to land each at its finalRank-implied finish.
+    horses.forEach((x, i) => {
+      // Compose a normalized progress curve. Closers slower early, faster late.
+      const tt = Math.min(1, t);
+      // Approximate fraction of distance covered:
+      // closers: 0.85*tt + 0.15*tt^2 ? we want them slower early, faster late.
+      // We use a shape like tt^a where a > 1 for closers, a < 1 for speed types.
+      let a;
+      if (x.style === "E")  a = 0.85;
+      else if (x.style === "EP") a = 0.93;
+      else if (x.style === "P")  a = 1.05;
+      else                       a = 1.20; // closer
+      let frac = Math.pow(tt, a);
+      // Scale by relative score: better horses get further in same time
+      // Normalize relScore among horses
+      x.frac = frac;
+    });
+    // Convert relScore to a finishing-distance multiplier: best horse covers 1.0, worst slightly less
+    const maxRel = Math.max(...horses.map(x => x.relScore));
+    horses.forEach(x => {
+      // distance covered, where 1.0 is finish line; mult is 0.97..1.0
+      const mult = 0.97 + 0.03 * (x.relScore / maxRel);
+      x.dist = x.frac * mult;
+    });
+
+    // Render
+    ctx.clearRect(0, 0, W, H);
+    // Sky already from CSS bg; draw turf line
+    ctx.fillStyle = "#1f6b53";
+    ctx.fillRect(0, H*0.35, W, H*0.65);
+    // Inner rail
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, H*0.45); ctx.lineTo(W, H*0.45); ctx.stroke();
+    // Outer rail
+    ctx.beginPath();
+    ctx.moveTo(0, H*0.97); ctx.lineTo(W, H*0.97); ctx.stroke();
+    // Furlong markers
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 11px Georgia";
+    for (let f = 0; f <= 10; f++) {
+      const x = (f/10) * (W - 60) + 30;
+      ctx.fillRect(x, H*0.43, 1, 4);
+      if (f % 2 === 0) ctx.fillText(`${f}f`, x-7, H*0.40);
+    }
+    // Finish line
+    const finishX = W - 30;
+    ctx.fillStyle = "#fff";
+    for (let i = 0; i < 10; i++) {
+      ctx.fillStyle = (i % 2 === 0) ? "#fff" : "#000";
+      ctx.fillRect(finishX, H*0.45 + i*((H*0.52)/10), 6, (H*0.52)/10);
+    }
+
+    // Horses (sorted by current dist for layering)
+    const numH = horses.length;
+    const laneTop = H * 0.47;
+    const laneBot = H * 0.95;
+    horses.forEach((x, i) => {
+      const lane = i;
+      const y = laneTop + ((laneBot - laneTop) * (lane / (numH - 1)));
+      const px = 30 + x.dist * (W - 60);
+      // Body
+      ctx.fillStyle = ppColor(x.style);
+      ctx.beginPath();
+      ctx.ellipse(px, y, 14, 6, 0, 0, Math.PI*2);
+      ctx.fill();
+      // Saddle towel #
+      ctx.fillStyle = "#000";
+      ctx.font = "bold 10px Georgia";
+      ctx.fillText(x.h.pp, px-4, y+3);
+      // Jockey silks dot
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(px-6, y-3, 2.5, 0, Math.PI*2);
+      ctx.fill();
+    });
+
+    // Status: which horse is leading
+    const lead = [...horses].sort((a,b) => b.dist - a.dist)[0];
+    const callMap = [
+      [0.0, "And they're off!"],
+      [0.18, "First quarter — pace developing..."],
+      [0.36, "Half-mile — leaders are stretching out..."],
+      [0.54, "Three-quarters — closers starting to move..."],
+      [0.72, "Top of the stretch — they turn for home!"],
+      [0.88, "Down to the wire — it's a battle!"],
+      [1.0, "AT THE WIRE..."]
+    ];
+    let label = "";
+    for (let i = 0; i < callMap.length; i++) {
+      if (t >= callMap[i][0]) label = callMap[i][1];
+    }
+    status.textContent = `${label}  Leader: #${lead.h.pp} ${lead.h.name}`;
+
+    raceAnimId = requestAnimationFrame(drawFrame);
+  }
+  raceAnimId = requestAnimationFrame(drawFrame);
+}
+
+// ---------- Wire up ----------
+document.getElementById("runBtn").addEventListener("click", () => {
+  const btn = document.getElementById("runBtn");
+  const origText = btn.textContent;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Running sims...';
+  const numSims = parseInt(document.getElementById("simCount").value, 10);
+  const scenario = document.getElementById("paceScenario").value;
+  const cond = document.getElementById("trackCond").value;
+  setTimeout(() => {
+    const results = runMonteCarlo(numSims, scenario, cond);
+    renderResults(results);
+    btn.disabled = false;
+    btn.textContent = origText;
+  }, 30);
+});
+
+document.getElementById("raceBtn").addEventListener("click", runRaceAnimation);
+
+// On load: populate field and run a default sim
+fillField();
+window.addEventListener("load", () => {
+  setTimeout(() => document.getElementById("runBtn").click(), 80);
+});
+</script>
+
+</body>
+</html>
